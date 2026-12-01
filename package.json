@@ -94,7 +94,7 @@
     "formik": "^2.2.9",
     "lucide-react": "^0.542.0",
     "process": "^0.11.10",
-    "query-string": "^7.1.1",
+    "query-string": "^9.5.0",
     "react-diff-viewer-continued": "^3.4.0",
     "react-router": "^6.30.3",
     "react-router-dom": "^6.30.3",
