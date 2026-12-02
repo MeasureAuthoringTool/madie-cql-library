@@ -93,6 +93,25 @@ declare module "@madie/madie-util" {
     Commenting?: boolean;
   }
 
+  export function LibraryChangeVersionAction(props: {
+    libraries: CqlLibrary[];
+    canEdit?: boolean;
+    onClick: () => void;
+  }): JSX.Element;
+
+  export function LibraryChangeVersionDialog(props: {
+    libraries: CqlLibrary[];
+    open: boolean;
+    onClose: () => void;
+    onSubmit?: (payload: {
+      library: CqlLibrary;
+      inCorrectVersion: string;
+      draftVersion: string;
+      intendedFinalVersion?: string;
+    }) => Promise<void>;
+    isSubmitting?: boolean;
+  }): JSX.Element;
+
   export function shouldShowReviewCommentLink(args: {
     commentingEnabled?: boolean;
     currentUser?: string | null;
@@ -257,23 +276,6 @@ declare module "@madie/madie-util" {
     libraries: CqlLibrary[];
     onClick: () => void;
     checkExternal: boolean;
-  }): React.ReactElement | null;
-  export function LibraryChangeVersionAction(props: {
-    libraries: CqlLibrary[];
-    onClick: () => void;
-    canEdit?: boolean;
-  }): React.ReactElement | null;
-  export function LibraryChangeVersionDialog(props: {
-    libraries: CqlLibrary[];
-    open: boolean;
-    onClose: () => void;
-    onSubmit?: (payload: {
-      library: CqlLibrary;
-      inCorrectVersion: string;
-      draftVersion: string;
-      intendedFinalVersion?: string;
-    }) => Promise<void>;
-    isSubmitting?: boolean;
   }): React.ReactElement | null;
   export function LibraryCompareVersionsAction(props: {
     libraries: CqlLibrary[];

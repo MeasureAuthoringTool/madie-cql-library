@@ -29,8 +29,8 @@ import {
   useCqlLibraryServiceApi,
   useUserRoles,
   ManageReviewDialog,
-  LibraryChangeVersionDialog,
   LibraryCompareVersionsDialog,
+  LibraryChangeVersionDialog,
   LibraryTransferDialog,
   checkExternalLibrary,
 } from "@madie/madie-util";
@@ -198,8 +198,7 @@ export default function CqlLibraryList({
     open: false,
     measureId: "",
   });
-  const [changeVersionDialog, setChangeVersionDialog] =
-    useState<boolean>(false);
+  const [changeVersionDialogOpen, setChangeVersionDialogOpen] = useState(false);
   const [changeVersionSubmitting, setChangeVersionSubmitting] =
     useState<boolean>(false);
 
@@ -1044,7 +1043,7 @@ export default function CqlLibraryList({
       setChangeVersionSubmitting(false);
     }
 
-    setChangeVersionDialog(false);
+    setChangeVersionDialogOpen(false);
     setToastType("success");
     setToastMessage("Version # changed successfully");
     setToastOpen(true);
@@ -1126,18 +1125,20 @@ export default function CqlLibraryList({
         onClose={handleTransferDialogClose}
         setStatusHandler={setStatusHandler}
       />
-      <LibraryChangeVersionDialog
-        libraries={selectedLibraries}
-        open={changeVersionDialog}
-        onClose={() => setChangeVersionDialog(false)}
-        onSubmit={submitChangeVersion}
-        isSubmitting={changeVersionSubmitting}
-      />
       <LibraryCompareVersionsDialog
         libraries={selectedLibraries}
         open={compareVersionsDialog}
         onClose={handleDialogClose}
       />
+      {featureFlags?.LibraryChangeVersion && (
+        <LibraryChangeVersionDialog
+          libraries={selectedLibraries}
+          open={changeVersionDialogOpen}
+          onClose={() => setChangeVersionDialogOpen(false)}
+          onSubmit={submitChangeVersion}
+          isSubmitting={changeVersionSubmitting}
+        />
+      )}
       {userRoles?.isReviewer ? (
         <ManageReviewDialog
           open={reviewDialog.open}
@@ -1327,11 +1328,11 @@ export default function CqlLibraryList({
               setCreateDraftDialog={setCreateDraftDialog}
               setShareDialog={setShareDialog}
               createVersion={openCreateVersionDialog}
+              openChangeVersionDialog={() => setChangeVersionDialogOpen(true)}
               owners={owners}
               activeTab={activeTab}
               setTransferDialog={setTransferDialog}
               setCompareVersionsDialog={setCompareVersionsDialog}
-              setChangeVersionDialog={setChangeVersionDialog}
               setReviewDialog={setReviewDialog}
               checkExternal={checkExternal}
             />
