@@ -89,6 +89,7 @@ declare module "@madie/madie-util" {
   interface FeatureFlags {
     MinimizeAlerts: boolean;
     LibraryReviewStatus: boolean;
+    LibraryChangeVersion?: boolean;
     Commenting?: boolean;
   }
 
@@ -217,6 +218,11 @@ declare module "@madie/madie-util" {
       retainShareAccess: boolean
     ): Promise<any>;
     unlockLibraries(): Promise<String>;
+    changeLibraryVersion(
+      id: string,
+      inCorrectVersion: string,
+      draftVersion: string
+    ): Promise<CqlLibrary>;
   }
 
   export class CqlLibraryReviewServiceApi {
@@ -251,6 +257,23 @@ declare module "@madie/madie-util" {
     libraries: CqlLibrary[];
     onClick: () => void;
     checkExternal: boolean;
+  }): React.ReactElement | null;
+  export function LibraryChangeVersionAction(props: {
+    libraries: CqlLibrary[];
+    onClick: () => void;
+    canEdit?: boolean;
+  }): React.ReactElement | null;
+  export function LibraryChangeVersionDialog(props: {
+    libraries: CqlLibrary[];
+    open: boolean;
+    onClose: () => void;
+    onSubmit?: (payload: {
+      library: CqlLibrary;
+      inCorrectVersion: string;
+      draftVersion: string;
+      intendedFinalVersion?: string;
+    }) => Promise<void>;
+    isSubmitting?: boolean;
   }): React.ReactElement | null;
   export function LibraryCompareVersionsAction(props: {
     libraries: CqlLibrary[];

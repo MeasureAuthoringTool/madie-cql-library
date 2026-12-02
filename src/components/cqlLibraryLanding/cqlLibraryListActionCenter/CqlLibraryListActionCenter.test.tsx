@@ -111,6 +111,36 @@ describe("CqlLibraryListActionCenter", () => {
     expect(screen.queryByTestId("review-action-btn")).not.toBeInTheDocument();
   });
 
+  it("renders the change version action and opens the dialog when the LibraryChangeVersion flag is enabled", async () => {
+    const setChangeVersionDialog = jest.fn();
+    (useFeatureFlags as jest.Mock).mockReturnValue({
+      LibraryReviewStatus: true,
+      LibraryChangeVersion: true,
+    });
+
+    render(
+      <CqlLibraryListActionCenter
+        {...defaultProps}
+        setChangeVersionDialog={setChangeVersionDialog}
+      />
+    );
+
+    const button = screen.getByTestId("change-version-action-btn");
+    expect(button).toBeEnabled();
+    userEvent.click(button);
+    await waitFor(() =>
+      expect(setChangeVersionDialog).toHaveBeenCalledWith(true)
+    );
+  });
+
+  it("does not render the change version action when the LibraryChangeVersion flag is disabled", () => {
+    render(<CqlLibraryListActionCenter {...defaultProps} />);
+
+    expect(
+      screen.queryByTestId("change-version-action-btn")
+    ).not.toBeInTheDocument();
+  });
+
   it("fires delete, history, transfer and version callbacks", async () => {
     const setDeleteDraftDialog = jest.fn();
     const openLibraryHistoryDialog = jest.fn();

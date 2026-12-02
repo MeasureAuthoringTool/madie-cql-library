@@ -7,6 +7,7 @@ import { CqlLibrary } from "@madie/madie-models";
 import {
   checkUserCanEdit,
   FeatureFlags,
+  LibraryChangeVersionAction,
   LibraryCompareVersionsAction,
   LibraryHistoryAction,
   LibraryTransferAction,
@@ -31,6 +32,7 @@ interface PropTypes {
   setTransferDialog: (value: any) => void;
   openLibraryHistoryDialog: () => void;
   setCompareVersionsDialog: any;
+  setChangeVersionDialog?: (value: any) => void;
   setReviewDialog: (value: any) => void;
   checkExternal: boolean;
 }
@@ -47,6 +49,7 @@ export function CqlLibraryListActionCenter(props: PropTypes) {
     setShareDialog,
     setTransferDialog,
     setCompareVersionsDialog,
+    setChangeVersionDialog,
     setReviewDialog,
     checkExternal,
   } = props;
@@ -164,6 +167,14 @@ export function CqlLibraryListActionCenter(props: PropTypes) {
             onClick={createVersion}
             checkExternal={checkExternal}
           />
+
+          {featureFlags?.LibraryChangeVersion && (
+            <LibraryChangeVersionAction
+              libraries={selectedLibraries}
+              canEdit={canEdit}
+              onClick={() => setChangeVersionDialog?.(true)}
+            />
+          )}
 
           <DraftAction
             libraries={selectedLibraries}
