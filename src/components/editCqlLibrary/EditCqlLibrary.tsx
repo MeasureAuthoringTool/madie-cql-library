@@ -38,6 +38,7 @@ import {
   ReviewCommentLink,
   CommentsFlyoutPanel,
   countComments,
+  countUnreadComments,
   MinimizedAlertsProvider,
   MinimizedAlertsControl,
 } from "@madie/madie-util";
@@ -354,6 +355,9 @@ const EditCqlLibraryContent = () => {
     updateReply,
     deleteReply,
     reloadReview,
+    markCommentsRead,
+    hasUnreadReviewNote,
+    markReviewNoteRead,
   } = useReviewComments("library", loadedCqlLibrary?.id, showErrorToast);
   const canEdit =
     checkUserCanEdit(
@@ -863,6 +867,11 @@ const EditCqlLibraryContent = () => {
                   <ReviewCommentLink
                     onClick={() => setCommentsPanelOpen(true)}
                     commentCount={countComments(reviewComments, hasReviewNote)}
+                    unreadCount={countUnreadComments(
+                      reviewComments,
+                      userName,
+                      hasUnreadReviewNote
+                    )}
                   />
                 )}
                 <MinimizedAlertsControl />
@@ -1246,6 +1255,9 @@ const EditCqlLibraryContent = () => {
         onDeleteComment={deleteComment}
         onAddReply={addReply}
         onOpen={reloadReview}
+        onMarkCommentsRead={markCommentsRead}
+        reviewNoteUnread={hasUnreadReviewNote}
+        onMarkReviewNoteRead={markReviewNoteRead}
         onUpdateReply={updateReply}
         onDeleteReply={deleteReply}
         markedForReviewBy={libraryReview?.markedForReviewBy}
