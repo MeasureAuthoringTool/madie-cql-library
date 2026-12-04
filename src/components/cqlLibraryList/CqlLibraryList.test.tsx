@@ -1849,6 +1849,163 @@ describe("Library lock functionality", () => {
     ).not.toBeInTheDocument();
   });
 
+  describe("change library version", () => {
+    const mockSetToastOpen = jest.fn();
+    const mockSetToastMessage = jest.fn();
+    const mockSetToastType = jest.fn();
+
+    const renderList = () =>
+      render(
+        <CqlLibraryList
+          cqlLibraryList={cqlLibrary}
+          onListUpdate={loadCqlLibraries}
+          setSelectedLibraries={jest.fn()}
+          deleteDraftDialog={jest.fn()}
+          setDeleteDraftDialog={jest.fn()}
+          selectedCQLLibrary={cqlLibrary[0]}
+          setSelectedCqlLibrary={jest.fn()}
+          createVersionDialog={jest.fn()}
+          setCreateVersionDialog={jest.fn()}
+          createDraftDialog={jest.fn()}
+          setCreateDraftDialog={jest.fn()}
+          shareDialog={jest.fn()}
+          setShareDialog={jest.fn()}
+          transferDialog={{ open: false }}
+          setTransferDialog={jest.fn()}
+          compareVersionsDialog={false}
+          setCompareVersionsDialog={jest.fn()}
+          setOwners={jest.fn()}
+          setSnackBar={jest.fn()}
+          snackBar={jest.fn()}
+          totalItems={10}
+          activeTab={0}
+          totalPages={20}
+          visibleItems={10}
+          offset={0}
+          currentSort=""
+          currentDirection=""
+          setCurrentSort={jest.fn()}
+          setCurrentDirection={jest.fn()}
+          setSearchCriteria={jest.fn()}
+          handlePageChange={jest.fn()}
+          curLimit={10}
+          curPage={1}
+          searchCriteria={mockSearchCriteria}
+          setToastOpen={mockSetToastOpen}
+          setToastMessage={mockSetToastMessage}
+          setToastType={mockSetToastType}
+          setStatusHandler={jest.fn()}
+        />
+      );
+
+    const openChangeVersionDialog = async () => {
+      renderList();
+      const checkBoxes = await screen.findAllByRole("checkbox");
+      fireEvent.click(checkBoxes[1]);
+      const actionButton = await screen.findByTestId(
+        "change-version-action-btn"
+      );
+      await waitFor(() => expect(actionButton).toBeEnabled());
+      userEvent.click(actionButton);
+      return screen.findByTestId("change-version-dialog");
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (checkUserCanEdit as jest.Mock).mockReturnValue(true);
+      (useUserRoles as jest.Mock).mockReturnValue({
+        roles: [],
+        isAdmin: false,
+        isReviewer: false,
+      });
+      (useFeatureFlags as jest.Mock).mockReturnValue({
+        LibraryChangeVersion: true,
+      });
+      mockCqlLibraryServiceResolved.changeLibraryVersion = jest
+        .fn()
+        .mockResolvedValue({});
+    });
+
+    it("changes the version, toasts success and refreshes the list", async () => {
+      await openChangeVersionDialog();
+
+      userEvent.click(screen.getByTestId("change-version-save-button"));
+
+      await waitFor(() =>
+        expect(
+          mockCqlLibraryServiceResolved.changeLibraryVersion
+        ).toHaveBeenCalledWith("622e1f46d1fd3729d861e6cb", "0.0.000", "3.1.999")
+      );
+      await waitFor(() => {
+        expect(mockSetToastType).toHaveBeenCalledWith("success");
+        expect(mockSetToastMessage).toHaveBeenCalledWith(
+          "Version # changed successfully"
+        );
+        expect(mockSetToastOpen).toHaveBeenCalledWith(true);
+        expect(loadCqlLibraries).toHaveBeenCalled();
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("change-version-dialog")
+        ).not.toBeInTheDocument()
+      );
+    });
+
+    it("toasts the service error and leaves the dialog open when the change fails", async () => {
+      mockCqlLibraryServiceResolved.changeLibraryVersion = jest
+        .fn()
+        .mockRejectedValue({
+          response: { data: { message: "Version # is already in use" } },
+        });
+
+      await openChangeVersionDialog();
+
+      userEvent.click(screen.getByTestId("change-version-save-button"));
+
+      await waitFor(() => {
+        expect(mockSetToastType).toHaveBeenCalledWith("danger");
+        expect(mockSetToastMessage).toHaveBeenCalledWith(
+          "Version # is already in use"
+        );
+        expect(mockSetToastOpen).toHaveBeenCalledWith(true);
+      });
+      expect(loadCqlLibraries).not.toHaveBeenCalled();
+      expect(screen.getByTestId("change-version-dialog")).toBeInTheDocument();
+    });
+
+    it("falls back to the generic error message when the service gives none", async () => {
+      mockCqlLibraryServiceResolved.changeLibraryVersion = jest
+        .fn()
+        .mockRejectedValue(new Error("network down"));
+
+      await openChangeVersionDialog();
+
+      userEvent.click(screen.getByTestId("change-version-save-button"));
+
+      await waitFor(() =>
+        expect(mockSetToastMessage).toHaveBeenCalledWith(
+          "An error occurred, please try again. If the error persists, please contact the help desk."
+        )
+      );
+      expect(mockSetToastType).toHaveBeenCalledWith("danger");
+    });
+
+    it("closes the dialog without calling the service when cancelled", async () => {
+      await openChangeVersionDialog();
+
+      userEvent.click(screen.getByTestId("change-version-cancel-button"));
+
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("change-version-dialog")
+        ).not.toBeInTheDocument()
+      );
+      expect(
+        mockCqlLibraryServiceResolved.changeLibraryVersion
+      ).not.toHaveBeenCalled();
+    });
+  });
+
   describe("transfer libraries", () => {
     const mockSetToastOpen = jest.fn();
     const mockSetToastMessage = jest.fn();

@@ -199,6 +199,8 @@ export default function CqlLibraryList({
     measureId: "",
   });
   const [changeVersionDialogOpen, setChangeVersionDialogOpen] = useState(false);
+  const [changeVersionSubmitting, setChangeVersionSubmitting] =
+    useState<boolean>(false);
 
   const handleReviewDialogClose = () => {
     setReviewDialog({
@@ -1002,6 +1004,54 @@ export default function CqlLibraryList({
     getAllOwners();
   }, [selectedLibraries?.length, setSelectedLibraries]);
 
+  const clearLibrarySelection = () => {
+    table.resetRowSelection();
+    setSelectedExpandedLibrariesIds([]);
+    setIsRowExpanded(false);
+    setExpandedSectionData(null);
+    setSelectedIdForExpansion(null);
+  };
+
+  const submitChangeVersion = async ({
+    library,
+    inCorrectVersion,
+    draftVersion,
+  }: {
+    library: CqlLibrary;
+    inCorrectVersion: string;
+    draftVersion: string;
+    intendedFinalVersion?: string;
+  }) => {
+    if (changeVersionSubmitting) return;
+
+    setChangeVersionSubmitting(true);
+    try {
+      await cqlLibraryServiceApi.changeLibraryVersion(
+        library.id,
+        inCorrectVersion,
+        draftVersion
+      );
+    } catch (error: any) {
+      setToastType("danger");
+      setToastMessage(
+        error?.response?.data?.message ||
+          "An error occurred, please try again. If the error persists, please contact the help desk."
+      );
+      setToastOpen(true);
+      return;
+    } finally {
+      setChangeVersionSubmitting(false);
+    }
+
+    setChangeVersionDialogOpen(false);
+    setToastType("success");
+    setToastMessage("Version # changed successfully");
+    setToastOpen(true);
+    clearLibrarySelection();
+    // refresh the list the user came from so the new version number shows
+    await onListUpdate();
+  };
+
   const handleShareDialogClose = useCallback(
     async (type, message) => {
       setShareDialog({
@@ -1085,6 +1135,8 @@ export default function CqlLibraryList({
           libraries={selectedLibraries}
           open={changeVersionDialogOpen}
           onClose={() => setChangeVersionDialogOpen(false)}
+          onSubmit={submitChangeVersion}
+          isSubmitting={changeVersionSubmitting}
         />
       )}
       {userRoles?.isReviewer ? (
