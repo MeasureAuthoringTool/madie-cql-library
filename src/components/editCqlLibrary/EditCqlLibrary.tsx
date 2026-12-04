@@ -89,6 +89,7 @@ import ReviewDialog from "../common/reviewDialog/ReviewDialog";
 import {
   getCommentSectionLocation,
   getCommentSections,
+  getCommentSectionRoute,
 } from "./comments/CommentUtils";
 
 const EditCqlLibrary = () => {
@@ -1247,6 +1248,19 @@ const EditCqlLibraryContent = () => {
         entityType="library"
         sections={commentSections}
         activeSection={commentLocation}
+        onNavigateToSection={(target) => {
+          const route = getCommentSectionRoute(target);
+          if (!route) {
+            showErrorToast(
+              "The screen associated with this comment is no longer available."
+            );
+            return;
+          }
+          const destination = `/cql-libraries/${id}/edit/${route}`;
+          if (pathname.replace(/\/+$/, "") !== destination) {
+            navigate(destination);
+          }
+        }}
         comments={reviewComments}
         currentUserName={commentAuthorName}
         currentUserId={userName}

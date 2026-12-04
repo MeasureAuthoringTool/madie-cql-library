@@ -103,7 +103,13 @@ jest.mock("@madie/madie-util", () => ({
     updateComment: jest.fn(),
     deleteComment: jest.fn(),
   })),
-  CommentsFlyoutPanel: ({ open, onClose, sections, activeSection }: any) =>
+  CommentsFlyoutPanel: ({
+    open,
+    onClose,
+    sections,
+    activeSection,
+    onNavigateToSection,
+  }: any) =>
     open ? (
       <div data-testid="comments-flyout">
         <span>General</span>
@@ -111,6 +117,17 @@ jest.mock("@madie/madie-util", () => ({
           <span key={section.name}>{section.name}</span>
         ))}
         <span>{`Add a comment to ${activeSection.activeSubSection}`}</span>
+        <button
+          data-testid="select-library-comment"
+          onClick={() =>
+            onNavigateToSection({
+              activeMainSection: "Library",
+              activeSubSection: "Library",
+            })
+          }
+        >
+          Library comment
+        </button>
         <button data-testid="comments-flyout-close" onClick={onClose}>
           Close
         </button>
@@ -528,6 +545,34 @@ describe("Edit Cql Library Component", () => {
       expect(screen.queryByTestId("comments-flyout")).not.toBeInTheDocument();
     });
   });
+
+  it.each([
+    ["/cql-libraries/cql-lib-1234/edit/details/", false],
+    ["/cql-libraries/cql-lib-1234/edit/unknown", true],
+  ])(
+    "selects library comments from %s without closing the flyout",
+    async (pathname, shouldNavigate) => {
+      const previousPath = mockLocation.pathname;
+      mockLocation.pathname = pathname;
+      (shouldShowReviewCommentLink as jest.Mock).mockReturnValue(true);
+      try {
+        renderWithRouter();
+        userEvent.click(await screen.findByTestId("review-comments-link"));
+        mockPush.mockClear();
+        userEvent.click(screen.getByTestId("select-library-comment"));
+        if (shouldNavigate) {
+          expect(mockPush).toHaveBeenCalledWith(
+            "/cql-libraries/cql-lib-1234/edit/details"
+          );
+        } else {
+          expect(mockPush).not.toHaveBeenCalled();
+        }
+        expect(screen.getByTestId("comments-flyout")).toBeInTheDocument();
+      } finally {
+        mockLocation.pathname = previousPath;
+      }
+    }
+  );
 
   it("should render form and cql library editor", () => {
     renderWithRouter();
