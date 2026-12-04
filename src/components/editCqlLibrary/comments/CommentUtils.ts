@@ -1,4 +1,7 @@
-import type { CommentSection } from "@madie/madie-util";
+import type {
+  CommentSection,
+  CommentSectionLocation as NavigationLocation,
+} from "@madie/madie-util";
 
 export const COMMENT_MAIN_SECTIONS = {
   LIBRARY: "Library",
@@ -45,3 +48,12 @@ export const getCommentSectionLocation = (
 
 export const getCommentSectionName = (pathname: string): string =>
   getCommentSectionLocation(pathname).activeSubSection;
+
+export const getCommentSectionRoute = (
+  location: NavigationLocation
+): string | undefined =>
+  location.activeMainSection === COMMENT_MAIN_SECTIONS.LIBRARY
+    ? Object.entries(LIBRARY_SUB_SECTIONS).find(
+        ([, name]) => name === location.activeSubSection
+      )?.[0]
+    : undefined;

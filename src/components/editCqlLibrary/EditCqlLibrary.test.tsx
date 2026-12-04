@@ -25,6 +25,7 @@ import {
   UserServiceApi,
   CqlLibraryServiceApi,
   shouldShowReviewCommentLink,
+  countUnreadComments,
   useReviewComments,
   useUserRoles,
 } from "@madie/madie-util";
@@ -102,7 +103,13 @@ jest.mock("@madie/madie-util", () => ({
     updateComment: jest.fn(),
     deleteComment: jest.fn(),
   })),
-  CommentsFlyoutPanel: ({ open, onClose, sections, activeSection }: any) =>
+  CommentsFlyoutPanel: ({
+    open,
+    onClose,
+    sections,
+    activeSection,
+    onNavigateToSection,
+  }: any) =>
     open ? (
       <div data-testid="comments-flyout">
         <span>General</span>
@@ -110,6 +117,17 @@ jest.mock("@madie/madie-util", () => ({
           <span key={section.name}>{section.name}</span>
         ))}
         <span>{`Add a comment to ${activeSection.activeSubSection}`}</span>
+        <button
+          data-testid="select-library-comment"
+          onClick={() =>
+            onNavigateToSection({
+              activeMainSection: "Library",
+              activeSubSection: "Library",
+            })
+          }
+        >
+          Library comment
+        </button>
         <button data-testid="comments-flyout-close" onClick={onClose}>
           Close
         </button>
@@ -121,6 +139,7 @@ jest.mock("@madie/madie-util", () => ({
     style,
     dataTestId,
     commentCount,
+    unreadCount,
   }: any) => (
     <button
       type="button"
@@ -130,6 +149,7 @@ jest.mock("@madie/madie-util", () => ({
       onClick={onClick}
     >
       {commentCount === undefined ? "Comments" : `Comments (${commentCount})`}
+      {unreadCount > 0 && <span data-testid="unread-count">{unreadCount}</span>}
     </button>
   ),
   countComments: (comments: any[], hasReviewNote?: boolean) =>
@@ -138,6 +158,7 @@ jest.mock("@madie/madie-util", () => ({
         total + 1 + (comment.replies?.length ?? 0),
       hasReviewNote ? 1 : 0
     ),
+  countUnreadComments: jest.fn(() => 0),
   useTerminologyServiceApi: jest.fn(() => mockTerminologyServiceApi),
   ManageReviewDialog: ({ open, entityType, entityId }: any) =>
     open ? (
@@ -430,6 +451,7 @@ describe("Edit Cql Library Component", () => {
       updateComment: jest.fn(),
       deleteComment: jest.fn(),
     });
+
     (shouldShowReviewCommentLink as jest.Mock).mockReturnValue(true);
 
     renderWithRouter();
@@ -438,6 +460,36 @@ describe("Edit Cql Library Component", () => {
       await screen.findByRole("button", { name: "Comments (4)" })
     ).toBeInTheDocument();
     // clearAllMocks keeps return values, so put the default back for later tests
+    (useReviewComments as jest.Mock).mockReturnValue({
+      review: null,
+      comments: [],
+      addComment: jest.fn(),
+      updateComment: jest.fn(),
+      deleteComment: jest.fn(),
+    });
+  });
+
+  it("passes the current user and unread total to the library header", async () => {
+    const comments = [{ id: "c1", readByUsers: ["another user"] }];
+    (shouldShowReviewCommentLink as jest.Mock).mockReturnValue(true);
+    (countUnreadComments as jest.Mock).mockReturnValue(1);
+    (useReviewComments as jest.Mock).mockReturnValue({
+      review: { markedForReviewAt: "2026-08-12T09:00:00" },
+      hasUnreadReviewNote: true,
+      comments,
+      addComment: jest.fn(),
+      updateComment: jest.fn(),
+      deleteComment: jest.fn(),
+    });
+
+    renderWithRouter();
+    expect(await screen.findByTestId("unread-count")).toHaveTextContent("1");
+    expect(countUnreadComments).toHaveBeenLastCalledWith(
+      comments,
+      "test user",
+      true
+    );
+    (countUnreadComments as jest.Mock).mockReturnValue(0);
     (useReviewComments as jest.Mock).mockReturnValue({
       review: null,
       comments: [],
@@ -493,6 +545,34 @@ describe("Edit Cql Library Component", () => {
       expect(screen.queryByTestId("comments-flyout")).not.toBeInTheDocument();
     });
   });
+
+  it.each([
+    ["/cql-libraries/cql-lib-1234/edit/details/", false],
+    ["/cql-libraries/cql-lib-1234/edit/unknown", true],
+  ])(
+    "selects library comments from %s without closing the flyout",
+    async (pathname, shouldNavigate) => {
+      const previousPath = mockLocation.pathname;
+      mockLocation.pathname = pathname;
+      (shouldShowReviewCommentLink as jest.Mock).mockReturnValue(true);
+      try {
+        renderWithRouter();
+        userEvent.click(await screen.findByTestId("review-comments-link"));
+        mockPush.mockClear();
+        userEvent.click(screen.getByTestId("select-library-comment"));
+        if (shouldNavigate) {
+          expect(mockPush).toHaveBeenCalledWith(
+            "/cql-libraries/cql-lib-1234/edit/details"
+          );
+        } else {
+          expect(mockPush).not.toHaveBeenCalled();
+        }
+        expect(screen.getByTestId("comments-flyout")).toBeInTheDocument();
+      } finally {
+        mockLocation.pathname = previousPath;
+      }
+    }
+  );
 
   it("should render form and cql library editor", () => {
     renderWithRouter();
