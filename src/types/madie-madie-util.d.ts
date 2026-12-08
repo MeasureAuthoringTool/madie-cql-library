@@ -103,6 +103,13 @@ declare module "@madie/madie-util" {
     libraries: CqlLibrary[];
     open: boolean;
     onClose: () => void;
+    onSubmit?: (payload: {
+      library: CqlLibrary;
+      inCorrectVersion: string;
+      draftVersion: string;
+      intendedFinalVersion?: string;
+    }) => Promise<void>;
+    isSubmitting?: boolean;
   }): JSX.Element;
 
   export function shouldShowReviewCommentLink(args: {
@@ -230,6 +237,11 @@ declare module "@madie/madie-util" {
       retainShareAccess: boolean
     ): Promise<any>;
     unlockLibraries(): Promise<String>;
+    changeLibraryVersion(
+      id: string,
+      inCorrectVersion: string,
+      draftVersion: string
+    ): Promise<CqlLibrary>;
   }
 
   export class CqlLibraryReviewServiceApi {

@@ -1,30 +1,5 @@
 import * as React from "react";
 
-export const LibraryChangeVersionAction = ({
-  libraries,
-  canEdit,
-  onClick,
-}: any) => (
-  <button
-    type="button"
-    data-testid="change-version-action-btn"
-    disabled={libraries?.length !== 1 || !canEdit}
-    onClick={onClick}
-  >
-    Change Version #
-  </button>
-);
-
-export const LibraryChangeVersionDialog = ({ libraries, open, onClose }: any) =>
-  open ? (
-    <div data-testid="change-version-dialog">
-      <span>{libraries?.[0]?.cqlLibraryName}</span>
-      <button type="button" onClick={onClose}>
-        Cancel
-      </button>
-    </div>
-  ) : null;
-
 /*
   Stubs for the shared library action-center icons and dialogs that live in
   @madie/madie-util (their real behavior is unit-tested there). Spread into a
@@ -91,6 +66,59 @@ export const LibraryCompareVersionsDialog = ({
         onClick={() => onClose && onClose()}
       >
         Close
+      </button>
+    </div>
+  ) : null;
+
+export const LibraryChangeVersionAction = ({
+  libraries,
+  canEdit,
+  onClick,
+}: any) => (
+  <button
+    type="button"
+    data-testid="change-version-action-btn"
+    disabled={!canEdit || libraries?.length !== 1}
+    onClick={() => onClick && onClick()}
+  >
+    Change Version #
+  </button>
+);
+
+export const LibraryChangeVersionDialog = ({
+  libraries,
+  open,
+  onClose,
+  onSubmit,
+  isSubmitting,
+}: any) =>
+  open ? (
+    <div data-testid="change-version-dialog">
+      <span data-testid="change-version-dialog-library">
+        {libraries?.[0]?.cqlLibraryName}
+      </span>
+      <button
+        type="button"
+        data-testid="change-version-cancel-button"
+        onClick={() => onClose && onClose()}
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        data-testid="change-version-save-button"
+        disabled={!onSubmit || isSubmitting}
+        onClick={() =>
+          onSubmit &&
+          onSubmit({
+            library: libraries?.[0],
+            inCorrectVersion: libraries?.[0]?.version,
+            draftVersion: "3.1.999",
+            intendedFinalVersion: "3.3.000",
+          })
+        }
+      >
+        Save
       </button>
     </div>
   ) : null;
