@@ -38,6 +38,7 @@ import {
   ReviewCommentLink,
   CommentsFlyoutPanel,
   countComments,
+  countUnreadComments,
   MinimizedAlertsProvider,
   MinimizedAlertsControl,
 } from "@madie/madie-util";
@@ -88,6 +89,7 @@ import ReviewDialog from "../common/reviewDialog/ReviewDialog";
 import {
   getCommentSectionLocation,
   getCommentSections,
+  getCommentSectionRoute,
 } from "./comments/CommentUtils";
 
 const EditCqlLibrary = () => {
@@ -354,6 +356,9 @@ const EditCqlLibraryContent = () => {
     updateReply,
     deleteReply,
     reloadReview,
+    markCommentsRead,
+    hasUnreadReviewNote,
+    markReviewNoteRead,
   } = useReviewComments("library", loadedCqlLibrary?.id, showErrorToast);
   const canEdit =
     checkUserCanEdit(
@@ -863,6 +868,11 @@ const EditCqlLibraryContent = () => {
                   <ReviewCommentLink
                     onClick={() => setCommentsPanelOpen(true)}
                     commentCount={countComments(reviewComments, hasReviewNote)}
+                    unreadCount={countUnreadComments(
+                      reviewComments,
+                      userName,
+                      hasUnreadReviewNote
+                    )}
                   />
                 )}
                 <MinimizedAlertsControl />
@@ -1238,6 +1248,19 @@ const EditCqlLibraryContent = () => {
         entityType="library"
         sections={commentSections}
         activeSection={commentLocation}
+        onNavigateToSection={(target) => {
+          const route = getCommentSectionRoute(target);
+          if (!route) {
+            showErrorToast(
+              "The screen associated with this comment is no longer available."
+            );
+            return;
+          }
+          const destination = `/cql-libraries/${id}/edit/${route}`;
+          if (pathname.replace(/\/+$/, "") !== destination) {
+            navigate(destination);
+          }
+        }}
         comments={reviewComments}
         currentUserName={commentAuthorName}
         currentUserId={userName}
@@ -1246,6 +1269,9 @@ const EditCqlLibraryContent = () => {
         onDeleteComment={deleteComment}
         onAddReply={addReply}
         onOpen={reloadReview}
+        onMarkCommentsRead={markCommentsRead}
+        reviewNoteUnread={hasUnreadReviewNote}
+        onMarkReviewNoteRead={markReviewNoteRead}
         onUpdateReply={updateReply}
         onDeleteReply={deleteReply}
         markedForReviewBy={libraryReview?.markedForReviewBy}

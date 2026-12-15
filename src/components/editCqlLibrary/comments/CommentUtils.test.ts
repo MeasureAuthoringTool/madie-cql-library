@@ -3,7 +3,26 @@ import {
   getCommentSectionLocation,
   getCommentSectionName,
   getCommentSections,
+  getCommentSectionRoute,
 } from "./CommentUtils";
+
+describe("getCommentSectionRoute", () => {
+  it("resolves the library screen", () => {
+    expect(
+      getCommentSectionRoute({
+        activeMainSection: "Library",
+        activeSubSection: "Library",
+      })
+    ).toBe("details");
+  });
+
+  it.each([
+    { activeMainSection: "General", activeSubSection: "Review" },
+    { activeMainSection: "Library", activeSubSection: "Unknown" },
+  ])("has no destination for $activeSubSection", (location) => {
+    expect(getCommentSectionRoute(location)).toBeUndefined();
+  });
+});
 
 describe("getCommentSectionLocation", () => {
   it("places the library details screen under the Library header", () => {
