@@ -413,13 +413,15 @@ const EditCqlLibraryContent = () => {
     });
   }, [formik.dirty, updateRouteHandlerState]);
 
-  const handleAnnotations = async (value) => {
-    await updateElmAnnotations(value).catch((err) => {
-      console.error("An error occurred while translating CQL to ELM", err);
-      setError(true);
-      setErrorMessage("Unable to translate CQL to ELM!");
-      setElmAnnotations([]);
-    });
+  const handleAnnotations = async (cqlLibrary: CqlLibrary) => {
+    await updateElmAnnotations(cqlLibrary.cql, cqlLibrary.draft).catch(
+      (err) => {
+        console.error("An error occurred while translating CQL to ELM", err);
+        setError(true);
+        setErrorMessage("Unable to translate CQL to ELM!");
+        setElmAnnotations([]);
+      }
+    );
   };
 
   const deleteDraftLibrary = async (id: string) => {
@@ -546,7 +548,7 @@ const EditCqlLibraryContent = () => {
             resetForm({
               values: { ...cqlLibrary },
             });
-            handleAnnotations(cqlLibrary.cql);
+            handleAnnotations(cqlLibrary);
             setLoadedCqlLibrary(cqlLibrary);
           })
           .catch(() => {
@@ -607,7 +609,10 @@ const EditCqlLibraryContent = () => {
       using[1],
       "updateCqlLibrary"
     );
-    const results = await executeCqlParsingForErrors(updatedContent.cql);
+    const results = await executeCqlParsingForErrors(
+      updatedContent.cql,
+      cqlLibrary.draft
+    );
     if (results[0].status === "rejected") {
       console.error(
         "An error occurred while translating CQL to ELM",
@@ -732,9 +737,9 @@ const EditCqlLibraryContent = () => {
     return !!(parseContent(cql)?.length > 0);
   };
 
-  const executeCqlParsingForErrors = async (cql: string) => {
+  const executeCqlParsingForErrors = async (cql: string, isDraft: boolean) => {
     return await Promise.allSettled([
-      updateElmAnnotations(cql),
+      updateElmAnnotations(cql, isDraft),
       hasParserErrors(cql),
     ]);
   };
@@ -746,7 +751,8 @@ const EditCqlLibraryContent = () => {
   }
 
   const updateElmAnnotations = async (
-    cql: string
+    cql: string,
+    isDraft: boolean
   ): Promise<ValidationResult> => {
     setError(false);
     if (cql && cql.trim().length > 0) {
@@ -755,7 +761,8 @@ const EditCqlLibraryContent = () => {
         true,
         terminologyServiceApi,
         qdmElmTranslationService,
-        fhirElmTranslationService
+        fhirElmTranslationService,
+        isDraft
       );
       const { errors, externalErrors } = result;
       // right now we are only displaying the external errors related to included libraries
